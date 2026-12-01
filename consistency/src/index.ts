@@ -1,6 +1,6 @@
 import { shards } from './db';
 
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
     //Get initial total
     let total = 0;
     for (let i = 0; i < shards.length; i++) {
