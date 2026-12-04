@@ -1,0 +1,73 @@
+services:
+  init-volumes:
+    image: busybox
+    command: sh -c "chown -R 999:999 /archive /backups"
+    volumes: [archive:/archive, backups:/backups]
+
+  primary:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: pass }
+    command: >
+      postgres -c wal_level=replica -c max_wal_senders=10
+      -c archive_mode=on -c archive_timeout=30
+      -c "archive_command=test ! -f /archive/%f && cp %p /archive/%f"
+      -c wal_log_hints=on
+    ports: ["5440:5432"]
+    volumes:
+      - primary-data:/var/lib/postgresql/data
+      - ./init-primary.sh:/docker-entrypoint-initdb.d/init-primary.sh
+      - ./rejoin.sh:/rejoin.sh
+      - archive:/archive
+      - backups:/backups
+    depends_on:
+      init-volumes: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  replica1:
+    image: postgres:16
+    environment: { REPLICA_NAME: replica1, PRIMARY_HOST: "${PRIMARY_HOST:-primary}" }
+    entrypoint: ["bash", "/replica.sh"]
+    ports: ["5441:5432"]
+    volumes:
+      - replica1-data:/var/lib/postgresql/data
+      - ./replica.sh:/replica.sh
+      - archive:/archive
+      - backups:/backups
+    depends_on:
+      primary: { condition: service_healthy }
+
+  replica2:
+    image: postgres:16
+    environment: { REPLICA_NAME: replica2, PRIMARY_HOST: "${PRIMARY_HOST:-primary}" }
+    entrypoint: ["bash", "/replica.sh"]
+    ports: ["5442:5432"]
+    volumes:
+      - replica2-data:/var/lib/postgresql/data
+      - ./replica.sh:/replica.sh
+      - archive:/archive
+      - backups:/backups
+    depends_on:
+      primary: { condition: service_healthy }
+
+  restore:
+    image: postgres:16
+    profiles: ["restore"]
+    environment: { RECOVERY_TIME: "${RECOVERY_TIME}" }
+    entrypoint: ["bash", "/restore.sh"]
+    ports: ["5443:5432"]
+    volumes:
+      - restore-data:/var/lib/postgresql/data
+      - ./restore.sh:/restore.sh
+      - archive:/archive
+      - backups:/backups
+
+volumes:
+  primary-data:
+  replica1-data:
+  replica2-data:
+  restore-data:
+  archive:
+  backups:
