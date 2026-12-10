@@ -6,6 +6,7 @@
   "scripts": {
     "app": "tsx src/app.ts",
     "backfill":"tsx src/backfill.ts",
+    "pods":"tsx src/pods.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
