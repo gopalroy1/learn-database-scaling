@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx src/index.ts",
-    "writer": "tsx watch src/writer.ts",
+    "app": "tsx src/app.ts",
+    "backfill":"tsx src/backfill.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
